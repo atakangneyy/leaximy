@@ -166,6 +166,18 @@ pub fn take_down() {
             let ours = FindWindowExW(*parent, null_mut(), null(), title.as_ptr());
             if !ours.is_null() {
                 ShowWindow(ours, SW_HIDE);
+                // Make it a top-level window of ours again. Left a child of
+                // Explorer, its destruction (on quit or when the players are
+                // switched) waits on Explorer, and Windows reports Leaximy as
+                // not responding. A window leaving a parent for the desktop
+                // must be a popup again, not a child.
+                let style = GetWindowLongPtrW(ours, GWL_STYLE);
+                SetWindowLongPtrW(
+                    ours,
+                    GWL_STYLE,
+                    (style & !(WS_CHILD as isize)) | WS_POPUP as isize,
+                );
+                SetParent(ours, null_mut());
             }
         }
         let flags = RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW;

@@ -1341,6 +1341,14 @@ impl eframe::App for Shell {
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
         let app = &mut *self.app;
+        // eframe destroys the windows right after this. The visualizer is
+        // still a child of Explorer's desktop window; destroyed there, the
+        // two processes wait on each other and Windows marks Leaximy as not
+        // responding. Hand it back to us first, while it still exists.
+        #[cfg(windows)]
+        if app.settings.desktop_visualizer {
+            spotifast::wallpaper::take_down();
+        }
         app.save_state();
     }
 }
